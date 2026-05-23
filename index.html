@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content="Driftstatus för Hantverksavtal — realtidsstatus för databas, autentisering, BankID och API." />
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <title>Driftstatus — Hantverksavtal</title>
+    <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="site-header" role="banner">
+      <a class="brand" href="https://app.hantverksavtal.se/" aria-label="Hantverksavtal startsida">
+        <img src="/logo.svg" alt="Hantverksavtal" width="32" height="32" />
+        <span class="brand-text">Hantverksavtal</span>
+      </a>
+      <nav class="site-nav" aria-label="Sidnavigation">
+        <a href="https://app.hantverksavtal.se/">Till appen</a>
+      </nav>
+    </header>
+
+    <main id="main" class="container">
+      <!-- Aktiv-incident-banner. Visas bara om aktiva incidenter finns
+           (renderas av main.js, gömd by default). -->
+      <section
+        class="incident-banner"
+        id="incidentBanner"
+        aria-live="polite"
+        hidden
+      >
+        <!-- Rader renderas av main.js -->
+      </section>
+
+      <section class="overall" aria-labelledby="overall-heading">
+        <div class="overall-dot" id="overallDot" data-status="loading" aria-hidden="true"></div>
+        <div class="overall-text">
+          <h1 id="overall-heading" class="overall-title" id="overallTitle">Laddar driftstatus…</h1>
+          <p class="overall-sub" id="overallSub">Hämtar realtidsdata från våra system.</p>
+        </div>
+      </section>
+
+      <section class="components" aria-labelledby="components-heading">
+        <h2 id="components-heading" class="visually-hidden">Komponenter</h2>
+        <ul class="component-list" id="componentList" aria-live="polite" aria-busy="true">
+          <!-- Komponenter renderas av status.js -->
+        </ul>
+      </section>
+
+      <section class="uptime" id="uptimeSection" aria-labelledby="uptime-heading" hidden>
+        <h2 id="uptime-heading" class="uptime-title">Tillgänglighet senaste 30 dagarna</h2>
+        <div class="uptime-grid" id="uptimeGrid" aria-live="polite">
+          <!-- Rader renderas av main.js -->
+        </div>
+        <p class="uptime-legend">
+          <span class="uptime-legend-item"><span class="uptime-bar" data-status="operational" aria-hidden="true"></span> ≥ 99.5 %</span>
+          <span class="uptime-legend-item"><span class="uptime-bar" data-status="degraded" aria-hidden="true"></span> ≥ 95 %</span>
+          <span class="uptime-legend-item"><span class="uptime-bar" data-status="down" aria-hidden="true"></span> &lt; 95 %</span>
+          <span class="uptime-legend-item"><span class="uptime-bar" data-status="no-data" aria-hidden="true"></span> Ingen data</span>
+        </p>
+      </section>
+
+      <section
+        class="incident-history"
+        id="incidentHistorySection"
+        aria-labelledby="incident-history-heading"
+        hidden
+      >
+        <h2 id="incident-history-heading" class="incident-history-title">
+          Tidigare driftstörningar
+        </h2>
+        <ol class="incident-history-list" id="incidentHistoryList" aria-live="polite">
+          <!-- Rader renderas av main.js -->
+        </ol>
+        <p class="incident-history-empty" id="incidentHistoryEmpty" hidden>
+          Inga incidenter de senaste 30 dagarna.
+        </p>
+      </section>
+
+      <section class="meta" aria-label="Senast kontrollerad">
+        <p class="meta-row">
+          <span class="meta-label">Senast kontrollerad:</span>
+          <span class="meta-value" id="checkedAt">—</span>
+        </p>
+        <p class="meta-row meta-note">
+          Sidan uppdateras automatiskt var 30:e sekund. Drift- och underhållsmeddelanden
+          publiceras här innan de syns i appen. Status-sidan körs på separat
+          infrastruktur och påverkas inte av driftstörningar i app-plattformen.
+        </p>
+      </section>
+
+      <section class="subscribe" aria-labelledby="subscribe-heading">
+        <h2 id="subscribe-heading" class="subscribe-title">Få uppdateringar via e-post</h2>
+        <p class="subscribe-desc">
+          Få ett mail när vi publicerar en ny driftstörning eller löser en
+          pågående incident. Du kan avregistrera dig när som helst.
+        </p>
+        <form class="subscribe-form" id="subscribeForm" novalidate>
+          <label class="visually-hidden" for="subscribeEmail">E-postadress</label>
+          <input
+            type="email"
+            id="subscribeEmail"
+            name="email"
+            class="subscribe-input"
+            placeholder="din@email.se"
+            autocomplete="email"
+            required
+          />
+          <button type="submit" class="subscribe-button" id="subscribeButton">
+            Prenumerera
+          </button>
+        </form>
+        <p class="subscribe-status" id="subscribeStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+      <p>
+        Frågor? Mejla
+        <a href="mailto:support@hantverksavtal.se">support@hantverksavtal.se</a>.
+        Källkod och drift-bevakning sköts av Hantverksavtal-teamet.
+      </p>
+    </footer>
+
+    <script src="/main.js" defer></script>
+  </body>
+</html>

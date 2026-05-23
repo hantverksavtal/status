@@ -1,0 +1,30 @@
+[build]
+publish = "."
+
+[[headers]]
+for = "/*"
+[headers.values]
+X-Content-Type-Options = "nosniff"
+X-Frame-Options = "SAMEORIGIN"
+Referrer-Policy = "strict-origin-when-cross-origin"
+Cache-Control = "public, max-age=60, must-revalidate"
+
+[[headers]]
+for = "/style.css"
+[headers.values]
+Cache-Control = "public, max-age=3600"
+
+[[headers]]
+for = "/main.js"
+[headers.values]
+Cache-Control = "public, max-age=3600"
+
+[[headers]]
+for = "/favicon.png"
+[headers.values]
+Cache-Control = "public, max-age=86400"
+
+[[headers]]
+for = "/logo.svg"
+[headers.values]
+Cache-Control = "public, max-age=86400"
