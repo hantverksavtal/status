@@ -1,0 +1,15 @@
+{
+  "name": "status-hantverksavtal",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Statussidan för status.hantverksavtal.se — vanilla JS utan build-steg. package.json finns endast för test-tooling (#1904).",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.10",
+    "jsdom": "^30.0.1",
+    "vitest": "^4.1.7"
+  }
+}

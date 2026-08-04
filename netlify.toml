@@ -1,5 +1,9 @@
 [build]
 publish = "."
+# package.json finns numera (vitest-dev-deps, #1904). Om Netlify auto-
+# installerar node_modules får de inte publiceras med publish="." — rensa
+# före deploy. Idempotent om install aldrig sker.
+command = "rm -rf node_modules"
 
 [[headers]]
 for = "/*"

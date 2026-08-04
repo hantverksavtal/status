@@ -1,0 +1,43 @@
+# CI för status-siten (#1904 i hantverksavtal/app.hantverksavtal.se).
+# Kör vitest-sviten (coverage-gate >=90% statements på main.js) på varje
+# push/PR, samt en prod-smoke mot status.hantverksavtal.se på main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Daglig prod-smoke 05:23 UTC — status-repot pushas sällan, smoken ska
+    # ändå bevaka att siten är uppe och serverar rätt innehåll.
+    - cron: "23 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Vitest (coverage-gate 90%)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+
+  prod-smoke:
+    name: Prod-smoke status.hantverksavtal.se
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    steps:
+      - name: Sidan svarar och serverar rätt innehåll
+        run: |
+          set -euo pipefail
+          curl -sSf --max-time 15 https://status.hantverksavtal.se/ | grep -q "Driftstatus"
+          curl -sSf --max-time 15 https://status.hantverksavtal.se/main.js | grep -q "health-status"
