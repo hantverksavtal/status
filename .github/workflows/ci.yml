@@ -39,5 +39,9 @@ jobs:
       - name: Sidan svarar och serverar rätt innehåll
         run: |
           set -euo pipefail
-          curl -sSf --max-time 15 https://status.hantverksavtal.se/ | grep -q "Driftstatus"
-          curl -sSf --max-time 15 https://status.hantverksavtal.se/main.js | grep -q "health-status"
+          # Ladda ner till fil och greppa sedan — `curl | grep -q` ger curl
+          # exit 23 (broken pipe) under pipefail när grep stänger vid träff.
+          curl -sSf --max-time 15 -o /tmp/index.html https://status.hantverksavtal.se/
+          grep -q "Driftstatus" /tmp/index.html
+          curl -sSf --max-time 15 -o /tmp/main.js https://status.hantverksavtal.se/main.js
+          grep -q "health-status" /tmp/main.js
