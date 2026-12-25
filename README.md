@@ -19,6 +19,8 @@ fungera även om app-plattformen har en driftstörning.
 
 - `supabase/functions/health-status/` — kontrollen som sidan läser. Den mäter
   **appens** projekt, inte statusprojektets.
+- `supabase/migrations/` — databasjobben som sparar en mätning i minuten till
+  diagrammet. Körs för hand mot statusprojektet.
 
 ## Deploy
 
