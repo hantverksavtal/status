@@ -17,12 +17,18 @@ fungera även om app-plattformen har en driftstörning.
 - `favicon.png`, `logo.svg` — assets
 - `netlify.toml` — publish-config + security headers + cache-policies
 
+- `supabase/functions/health-status/` — kontrollen som sidan läser. Den mäter
+  **appens** projekt, inte statusprojektets.
+
 ## Deploy
 
 Deploy sker automatiskt när PR mergas till `main`. Netlify-sitet är
 kopplat till detta repo i Netlify-dashboarden (separat från app-sitet).
 
 DNS för `status.hantverksavtal.se` pekar på Netlify-sitet via CNAME.
+
+Kontrollen `health-status` följer **inte** med i Netlify-deployen. Den läggs ut
+för sig till Supabase-projektet `cgmqwixncclmhflgqutf`, alltid härifrån.
 
 ## Bakgrund
 
