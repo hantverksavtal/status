@@ -8,6 +8,7 @@ const ENV: Record<string, string> = {
   PROD_ANON_KEY: "app-nyckel",
 };
 const incident = { id: 1, title: "Signering nere", severity: "down", started_at: "2026-12-25T00:00:00Z", ended_at: null };
+const uptime = { date: "2026-12-25", component: "database", uptime_pct: 99.93 };
 
 function setup(over: { app?: (path: string) => Response | Promise<Response>; own?: () => Response; bankid?: () => Promise<Response> } = {}) {
   const urls: string[] = [];
@@ -16,7 +17,9 @@ function setup(over: { app?: (path: string) => Response | Promise<Response>; own
     fetch: ((input: string) => {
       urls.push(input);
       if (input.startsWith(ENV.SUPABASE_URL)) {
-        return Promise.resolve(over.own?.() ?? Response.json(input.includes("ended_at=is.null") ? [incident] : []));
+        return Promise.resolve(over.own?.() ?? Response.json(
+          input.includes("ended_at=is.null") ? [incident] : input.includes("/daily_uptime?") ? [uptime] : [],
+        ));
       }
       return Promise.resolve(over.app?.(input.slice(ENV.PROD_SUPABASE_URL.length)) ?? Response.json([]));
     }) as typeof fetch,
@@ -33,7 +36,7 @@ Deno.test("INTEGRITY — alla mätningar går mot appen, aldrig mot statusprojek
   const body = await get(deps);
   assertEquals(body.overall, "operational");
   assertEquals(urls.filter((u) => u.startsWith(ENV.PROD_SUPABASE_URL)).length, 3);
-  assertEquals(urls.filter((u) => u.startsWith(ENV.SUPABASE_URL)).every((u) => u.includes("/incidents?")), true);
+  assertEquals(urls.filter((u) => u.startsWith(ENV.SUPABASE_URL)).every((u) => /\/(incidents|daily_uptime)\?/.test(u)), true);
 });
 
 Deno.test("ROBUSTNESS — statusprojektets databas ligger nere: appen visas ändå som frisk", async () => {
@@ -82,4 +85,10 @@ Deno.test("ROBUSTNESS — saknas statusprojektets inställningar visas appen än
   const { deps } = setup();
   const body = await get({ ...deps, env: (n) => (n.startsWith("SUPABASE") ? undefined : ENV[n]) });
   assertEquals([body.overall, body.active_incidents], ["operational", []]);
+});
+
+Deno.test("INTEGRITY — drifttiden följer med när den finns och utelämnas annars, så att sidan inte visar ett tomt diagram", async () => {
+  assertEquals((await get(setup().deps)).uptime_30d, [uptime]);
+  assertEquals("uptime_30d" in await get(setup({ own: () => Response.json([]) }).deps), false);
+  assertEquals("uptime_30d" in await get(setup({ own: () => new Response("", { status: 503 }) }).deps), false);
 });

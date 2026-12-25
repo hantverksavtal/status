@@ -38,32 +38,34 @@ async function measure(name: string, probe: (signal: AbortSignal) => Promise<boo
   return { name, status: !ok ? "down" : latency >= DEGRADED_MS ? "degraded" : "operational", latency_ms: latency };
 }
 
-async function incidents(deps: Deps): Promise<{ active_incidents: unknown[]; incident_history: unknown[] }> {
-  const none = { active_incidents: [], incident_history: [] };
+/** Driftstörningar och drifttid ur statusprojektets egen databas. */
+async function history(deps: Deps): Promise<Record<string, unknown[]>> {
   const url = deps.env("SUPABASE_URL");
   const key = deps.env("SUPABASE_ANON_KEY");
-  if (!url || !key) return none;
-  try {
-    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-    const fields = "id,title,description,severity,started_at,ended_at";
-    const read = async (filter: string): Promise<unknown[]> => {
-      const res = await deps.fetch(`${url}/rest/v1/incidents?select=${fields}&${filter}&order=started_at.desc&limit=10`, {
+  const read = async (query: string): Promise<unknown[] | null> => {
+    if (!url || !key) return null;
+    try {
+      const res = await deps.fetch(`${url}/rest/v1/${query}`, {
         headers: { apikey: key },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      if (!res.ok) throw new Error(`incidents ${res.status}`);
+      if (!res.ok) throw new Error(`${res.status}`);
       return await res.json();
-    };
-    const [active_incidents, incident_history] = await Promise.all([
-      read("ended_at=is.null"),
-      read(`ended_at=gte.${since}`),
-    ]);
-    return { active_incidents, incident_history };
-  } catch (error) {
-    // Statusprojektets egen databas får aldrig avgöra vad sidan säger om appen.
-    console.error(JSON.stringify({ fn: "health-status", name: "incidents", error: String(error) }));
-    return none;
-  }
+    } catch (error) {
+      // Statusprojektets egen databas får aldrig avgöra vad sidan säger om appen.
+      console.error(JSON.stringify({ fn: "health-status", name: "history", error: String(error) }));
+      return null;
+    }
+  };
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const incidents = "incidents?select=id,title,description,severity,started_at,ended_at&order=started_at.desc&limit=10";
+  const [active, ended, uptime] = await Promise.all([
+    read(`${incidents}&ended_at=is.null`),
+    read(`${incidents}&ended_at=gte.${since}`),
+    read(`daily_uptime?select=date,component,uptime_pct&date=gt.${since.slice(0, 10)}&order=date`),
+  ]);
+  // Utan mätningar utelämnas uptime_30d, och då döljer sidan diagrammet.
+  return { active_incidents: active ?? [], incident_history: ended ?? [], ...(uptime?.length ? { uptime_30d: uptime } : {}) };
 }
 
 export async function handle(req: Request, deps: Deps): Promise<Response> {
@@ -85,7 +87,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     await res.body?.cancel();
     return res.ok;
   };
-  const [components, incidentData] = await Promise.all([
+  const [components, historyData] = await Promise.all([
     Promise.all([
       // En rad ur en tabell som alla får läsa: svaret kräver en riktig databasfråga.
       measure("Database", (s) => get("/rest/v1/pilot_trial_counter?select=*&limit=1", s)),
@@ -99,14 +101,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       // En öppen servertjänst i appen, alltså samma väg som appens egna anrop.
       measure("API", (s) => get("/functions/v1/mcp-manifest", s)),
     ]),
-    incidents(deps),
+    history(deps),
   ]);
   const overall: Status = components.some((c) => c.status === "down")
     ? "down"
     : components.some((c) => c.status === "degraded") ? "degraded" : "operational";
 
   return new Response(
-    JSON.stringify({ overall, components, checked_at: new Date().toISOString(), uptime_percent_24h: null, ...incidentData }),
+    JSON.stringify({ overall, components, checked_at: new Date().toISOString(), uptime_percent_24h: null, ...historyData }),
     { status: 200, headers: { ...headers, "Cache-Control": "public, max-age=30, s-maxage=30" } },
   );
 }
